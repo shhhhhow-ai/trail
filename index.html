@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>トレイル開拓</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="トレイル開拓"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:#0f8a4c;color:#fff;font:500 16px/1.7 -apple-system,"Hiragino Sans",sans-serif;padding:calc(48px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:420px;margin:0 auto}img{width:88px;height:88px;border-radius:20px;border:2px solid rgba(255,255,255,.5)}
+h1{font-size:28px;line-height:1.3;margin:16px 0 24px}ol{padding-left:1.4em;margin:12px 0 24px}li{margin:8px 0}
+input{display:block;width:100%;height:56px;border:0;border-radius:12px;padding:0 16px;font:600 20px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#12241a;background:#fff}
+button{width:100%;height:52px;margin-top:12px;border:0;border-radius:12px;background:#12241a;color:#fff;font:700 17px -apple-system,"Hiragino Sans",sans-serif}button:disabled{opacity:.6}
+.link{background:none;text-decoration:underline;font-weight:500;font-size:15px}label{display:block;margin-bottom:8px;font-weight:700}#msg{min-height:3.4em;margin:12px 0}
+:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+</style></head><body><main>
+<img src="icon-192.png" alt=""><h1>トレイル開拓</h1>
+<section id="add" hidden>
+<p>ホーム画面に置いて、そこから開いて使います。</p>
+<ol><li>Safariの共有ボタン（四角から上向きの矢印）を押す。見当たらない時は「…」の中にあります</li><li>「ホーム画面に追加」を選ぶ</li><li>「Webアプリとして開く」が出たら、オンのまま「追加」</li><li>ホーム画面の「トレイル開拓」を開く</li></ol>
+<button class="link" id="here">ホーム画面に置かずに使う</button>
+</section>
+<form id="f" hidden><label for="code">合言葉</label>
+<input id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx">
+<button id="go">はじめる</button></form>
+<p id="msg" role="status"></p>
+</main>
+<script src="install.js"></script>
+<script>
+const $ = i => document.getElementById(i), say = t => { $('msg').textContent = t; };
+const alone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+async function ready() {   // 端末から返す係が動き出すのを待つ
+  await navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}); await navigator.serviceWorker.ready;
+  for (let i = 0; i < 50 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100));
+}
+function enter() {
+  const n = +(sessionStorage.getItem('try') || 0); sessionStorage.setItem('try', n + 1);
+  if (n > 3) { sessionStorage.removeItem('try'); return say('うまく開けませんでした。一度閉じて、開き直してください。'); }
+  location.replace('./');
+}
+async function start(code) {
+  $('go').disabled = true; say('準備しています…');
+  try {
+    await ready();
+    const v = await TrailPack.latest();
+    await TrailPack.install(v, code, p => say(`読み込み中… ${p}%`));
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    enter();
+  } catch (e) {
+    $('go').disabled = false; $('f').hidden = false; $('add').hidden = true;
+    say(e.message === 'code' ? '合言葉が違います。もう一度確かめてください。' : e.message === 'net' || e instanceof TypeError ? '読み込めませんでした。電波のいい所でもう一度押してください。' : '準備できませんでした（' + e.message + '）');
+  }
+}
+$('f').onsubmit = e => { e.preventDefault(); if (TrailPack.clean($('code').value).length < 12) return say('合言葉は12文字です。'); start($('code').value); };
+$('here').onclick = () => { $('add').hidden = true; $('f').hidden = false; $('code').focus(); };
+(async () => {
+  if (!('serviceWorker' in navigator) || !window.DecompressionStream || !window.caches) return say('このiPhoneのiOSでは動きません。iOSを16.4以降に更新し、Safariで開いてください。');
+  try { if (await TrailPack.active()) { await ready(); return enter(); } } catch (e) {}
+  const saved = localStorage.getItem('trail-code'); if (saved) return start(saved);
+  if (ios && !alone) $('add').hidden = false; else $('f').hidden = false;
+})();
+</script></body></html>
