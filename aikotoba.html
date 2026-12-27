@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>合言葉の変更</title><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#f3f6f3;color:#12241a;font:500 16px/1.7 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;padding:calc(20px + env(safe-area-inset-top)) 16px 48px}
+main{max-width:460px;margin:0 auto}h1{font-size:24px;line-height:1.3;margin:8px 0 20px}h2{font-size:17px;margin:0 0 8px}p{margin:8px 0}ol{padding-left:1.4em;margin:8px 0}li{margin:8px 0}
+section{background:#fff;border:1px solid #d3ddd5;border-radius:14px;padding:18px 16px;margin:0 0 16px}
+.code{font:700 25px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.03em;overflow-wrap:anywhere;margin:4px 0 12px;user-select:all;-webkit-user-select:all}
+label{display:block;font-weight:700;margin:12px 0 6px}
+input{display:block;width:100%;height:52px;border:1px solid #7b8c80;border-radius:10px;padding:0 14px;font:600 18px ui-monospace,Menlo,monospace;color:#12241a;background:#fff}
+button,.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:10px;padding:0 14px;border:0;border-radius:10px;background:#0b7440;color:#fff;font:700 16px -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;text-decoration:none}
+.sub{background:#e4ece6;color:#12241a}button:disabled{opacity:.5}.note{font-size:14px;color:#46564c}.err{color:#a81c1c}
+.link{background:none;color:#46564c;text-decoration:underline;font-weight:500;font-size:14px}
+:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+</style></head><body><main>
+<h1>合言葉の変更<br><span class="note">トレイル開拓 iPhone版（管理する人用）</span></h1>
+
+<section id="setup" hidden><h2>最初の1回だけの準備</h2>
+<p>このスマホから合言葉を書きかえるための「鍵」をGitHubで作り、ここに貼ります。</p>
+<ol><li>下のボタンでGitHubを開く（ログインが要ります）</li>
+<li>「Repository access」で「Only select repositories」を選び、「trail」だけを選ぶ</li>
+<li>「Permissions」に「Contents」があり、「Read and write」になっているか見る</li>
+<li>一番下の「Generate token」を押し、出てきた github_pat_ で始まる文字をコピーする</li>
+<li>この画面に戻って貼る</li></ol>
+<a class="btn sub" target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=trail-aikotoba&amp;description=Trail%20passphrase%20page&amp;expires_in=366&amp;contents=write">GitHubで鍵を作る</a>
+<form id="tf"><label for="tok">鍵</label><input id="tok" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…"><button id="tgo">この鍵を使う</button></form>
+<p class="note">鍵はこのスマホの中だけに保存し、GitHub以外には送りません。人には見せないでください。1年で切れるので、その時は作り直します。</p></section>
+
+<section id="ask" hidden><h2>いまの合言葉</h2><p>一度だけ、いま使っている合言葉を入れてください。</p>
+<form id="af"><label for="old">いまの合言葉</label><input id="old" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx"><button id="ago">確かめる</button></form></section>
+
+<section id="now" hidden><h2>いまの合言葉</h2><p class="code" id="cur"></p><button class="sub" id="cp">合言葉をコピー</button><button class="sub" id="cpm">仲間に送る文をコピー</button></section>
+
+<section id="chg" hidden><h2>新しい合言葉に変える</h2>
+<form id="cf"><label for="neu">新しい合言葉</label><input id="neu" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+<p class="note">英字の小文字と数字で12文字以上。自動で作ったもののほうが、当てられにくくて安全です。</p>
+<button type="button" class="sub" id="gen">別の合言葉を自動で作る</button><button id="cgo">この合言葉に変える</button></form>
+<p class="note">もう入れてある人は、そのまま使えます。次にアプリを更新する時に、新しい合言葉が要ります。</p></section>
+
+<p id="msg" role="status" aria-live="polite"></p>
+<button class="link" id="out" hidden>このスマホから鍵を消す</button>
+</main>
+<script>
+const API = 'https://api.github.com/repos/shhhhhow-ai/trail', PUB = 'MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAlFSqifGxY3O6u0/Gf/eJDZVLSYiub4HSWOvLnl769VgL5QKkoXGLVpWkFAiIFqmxI2ZeOedWDd71dxqCyMpMYg3+YgZpADOzyUbr7HRZGb4cAYvuF9BbgJydZr1liZkGABMrRriZC9epNMUmDclDEATrFo060wnc1jelD1b4aAnFdq5PvaH7OeC3bSnhby2gDRnI7gnX8yCZYdyAbKpJhavlxkNR7ovs1I7BCwrnSqpc+IuHbcVm9YNyYyaEZzhcJoa/7D+COeUiVhc3yToC0AAuuOFJZsPFmBQPRKKGaQ/TA+/ITN9X5LN7NJOoYvNynLGBahdsI+Sa8dYaV817uO6zTVnSqtrHgYCzxVKVi3K6xZhneIaTGxSrizCVLEUroyZEeosJsY+7ygs76r56vT60PoBkQyZDhqsBCUqF4IqSRu+njPFgTlGDD2qu0pZUxIUIluGL4T5oXwBFh49MN/cVcQYF+7seMLCMrgoPsgUfVUP8Z+A3RVrmAeXBsNetAgMBAAE=';
+const WHO = {name: 'shhhhhow-ai', email: '360655158+shhhhhow-ai@users.noreply.github.com'};
+const $ = i => document.getElementById(i), say = (t, bad) => { $('msg').textContent = t; $('msg').className = bad ? 'err' : ''; };
+const clean = s => String(s).normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g, '');
+const pretty = s => s.match(/.{1,4}/g).join('-'), te = new TextEncoder();
+const LS = {tok: 'aikotoba-token', code: 'aikotoba-code', sha: 'aikotoba-sha'};
+let live = null, busy = false;
+const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); };
+
+async function gh(path, body, method, raw) {
+  let r;
+  try { r = await fetch(API + path, {method: method || (body ? 'POST' : 'GET'), cache: 'no-store', referrerPolicy: 'no-referrer', headers: {Authorization: 'Bearer ' + localStorage.getItem(LS.tok), Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json'}, body: body ? JSON.stringify(body) : undefined}); }
+  catch (e) { throw new Error('net'); }
+  if (!r.ok) throw new Error(r.status === 401 ? 'token' : r.status === 409 || r.status === 422 ? 'race' : (r.status === 403 || r.status === 429) && r.headers.get('x-ratelimit-remaining') === '0' ? 'limit' : r.status === 403 || r.status === 404 ? 'perm' : 'net');
+  return raw ? new Uint8Array(await r.arrayBuffer()) : r.json();
+}
+const WHY = {token: 'GitHubの鍵が違うか、期限が切れています。鍵を作り直してください。', perm: 'この鍵では書きかえられません。「trail」を選んだか、「Contents」が「Read and write」かを確かめて、作り直してください。', net: 'つながりませんでした。電波のいい所でもう一度試してください。', race: 'ちょうど別の更新と重なりました。もう一度押してください。', limit: 'GitHubの回数制限にかかりました。1時間ほど待ってください。', code: 'いまの合言葉が違います。'};
+const fail = e => { say(WHY[e.message] || '失敗しました（' + e.message + '）', true); if (e.message === 'token' || e.message === 'perm') { localStorage.removeItem(LS.tok); show('setup'); } };
+
+async function look() {   // いま公開している中身
+  const head = (await gh('/git/ref/heads/main')).object.sha, tree = (await gh('/git/commits/' + head)).tree.sha, list = (await gh('/git/trees/' + tree)).tree;
+  const v = JSON.parse(new TextDecoder().decode(await gh('/git/blobs/' + list.find(f => f.path === 'version.json').sha, null, null, true)));
+  const pack = list.find(f => f.path === v.file); if (!pack) throw new Error('中身のファイルが見つかりません');
+  return {head, tree, file: v.file, size: v.size, sha: pack.sha};
+}
+async function key(code, salt, use) {
+  const k = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000}, k, {name: 'AES-GCM', length: 256}, false, [use]);
+}
+async function open(d, code) {
+  try { return new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: d.slice(16, 28)}, await key(code, d.slice(0, 16), 'decrypt'), d.slice(28))); } catch (e) { throw new Error('code'); }
+}
+async function lock(z, code) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await key(code, salt, 'encrypt'), z));
+  const d = new Uint8Array(28 + c.length); d.set(salt); d.set(iv, 16); d.set(c, 28); return d;
+}
+async function sealed(code) {   // 次にアプリを作り直す時、同じ合言葉を引きつぐための控え。開ける鍵は公開場所には無い
+  const k = await crypto.subtle.importKey('spki', Uint8Array.from(atob(PUB), c => c.charCodeAt(0)), {name: 'RSA-OAEP', hash: 'SHA-256'}, false, ['encrypt']);
+  return b64(new Uint8Array(await crypto.subtle.encrypt({name: 'RSA-OAEP'}, k, te.encode(code)))) + '\n';
+}
+function make() {   // 見まちがえやすい 0 o 1 l i は使わない
+  const A = 'abcdefghjkmnpqrstuvwxyz23456789', o = []; while (o.length < 12) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < 248) o.push(A[n % 31]); } return o.join('');
+}
+function show(...ids) { for (const i of ['setup', 'ask', 'now', 'chg']) $(i).hidden = !ids.includes(i); $('out').hidden = ids.includes('setup'); }
+function main(code) { $('cur').textContent = pretty(code); $('neu').value = pretty(make()); show('now', 'chg'); }
+function keep(code, sha) { localStorage.setItem(LS.code, code); localStorage.setItem(LS.sha, sha); }
+async function begin() {
+  if (!localStorage.getItem(LS.tok)) return show('setup');
+  show(); say('確かめています…');
+  try {
+    live = await look(); const code = localStorage.getItem(LS.code);
+    if (!code) { show('ask'); return say(''); }
+    if (localStorage.getItem(LS.sha) !== live.sha) {
+      try { await open(await gh('/git/blobs/' + live.sha, null, null, true), code); keep(code, live.sha); }
+      catch (e) { if (e.message !== 'code') throw e; localStorage.removeItem(LS.code); show('ask'); return say('このスマホの外で合言葉が変わっています。いまの合言葉を入れてください。'); }
+    }
+    main(code); say('');
+  } catch (e) { fail(e); if ($('setup').hidden) $('out').hidden = false; }
+}
+async function run(btn, f) { if (busy) return; busy = true; $(btn).disabled = true; try { await f(); } catch (e) { fail(e); } finally { busy = false; $(btn).disabled = false; } }
+
+$('tf').onsubmit = e => { e.preventDefault(); run('tgo', async () => {
+  const t = $('tok').value.trim(); if (!/^[\w-]{20,}$/.test(t)) return say('github_pat_ で始まる文字を、全部貼ってください。', true);
+  localStorage.setItem(LS.tok, t); say('鍵を確かめています…');
+  await gh('/git/blobs', {content: 'ok', encoding: 'utf-8'});   // 書けるかどうかの確認。公開の中身は変わらない
+  $('tok').value = ''; await begin();
+}); };
+$('af').onsubmit = e => { e.preventDefault(); run('ago', async () => {
+  const c = clean($('old').value); if (c.length < 12) return say('合言葉は12文字以上です。', true);
+  say('確かめています…'); live = await look(); await open(await gh('/git/blobs/' + live.sha, null, null, true), c); keep(c, live.sha); $('old').value = ''; main(c); say('');
+}); };
+$('gen').onclick = () => { if (!busy) $('neu').value = pretty(make()); };
+$('cf').onsubmit = e => { e.preventDefault(); run('cgo', async () => {
+  const typed = $('neu').value, c = clean(typed), old = localStorage.getItem(LS.code);
+  if (/[^a-z0-9\s-]/.test(typed.normalize('NFKC').toLowerCase())) return say('使えるのは、英字と数字だけです。', true);
+  if (c.length < 12) return say('12文字以上にしてください。', true);
+  if (c.length > 64) return say('64文字までにしてください。', true);
+  if (new Set(c).size < 6) return say('同じ文字が多くて当てられやすいです。別の合言葉にしてください。', true);
+  if (c === old) return say('いまの合言葉と同じです。', true);
+  $('neu').readOnly = true;
+  try {
+    say('1/3 いまの中身を読んでいます…'); live = await look(); const z = await open(await gh('/git/blobs/' + live.sha, null, null, true), old);
+    say('2/3 新しい合言葉をかけています…'); const d = await lock(z, c); await open(d, c); if (d.length !== live.size) throw new Error('大きさが合いません');
+    say('3/3 公開しています…');
+    const p = await gh('/git/blobs', {content: b64(d), encoding: 'base64'}), s = await gh('/git/blobs', {content: await sealed(c), encoding: 'utf-8'});
+    const t = await gh('/git/trees', {base_tree: live.tree, tree: [{path: live.file, mode: '100644', type: 'blob', sha: p.sha}, {path: 'code.enc', mode: '100644', type: 'blob', sha: s.sha}]});
+    const m = await gh('/git/commits', {message: '合言葉を変更', tree: t.sha, parents: [live.head], author: WHO, committer: WHO});
+    localStorage.setItem('aikotoba-next', c);   // 返事が届かなかった時のため、先に控える
+    await gh('/git/refs/heads/main', {sha: m.sha, force: false}, 'PATCH');
+    keep(c, p.sha); localStorage.removeItem('aikotoba-next'); live.sha = p.sha; main(c); scrollTo(0, 0); wait(d.slice(0, 16), live.file);
+  } finally { $('neu').readOnly = false; }
+}); };
+async function wait(salt, file) {   // 公開アドレスに出るまで見張る
+  say('変えました。新しい合言葉が使えるようになるまで、数分かかります。このまま待つと、ここでお知らせします。');
+  for (let i = 0; i < 60; i++) {
+    await new Promise(r => setTimeout(r, 10000));
+    try { const r = await fetch(file, {cache: 'no-store', headers: {Range: 'bytes=0-15'}}), a = new Uint8Array(await r.arrayBuffer()); if (r.ok && salt.every((x, k) => a[k] === x)) return say('新しい合言葉が使えるようになりました。'); } catch (e) {}
+  }
+  say('まだ反映を確認できません。もう少し待ってから、新しい合言葉で試してください。', true);
+}
+async function copy(t) { try { await navigator.clipboard.writeText(t); say('コピーしました。'); } catch (e) { say('コピーできませんでした。文字を長押ししてください。', true); } }
+$('cp').onclick = () => copy($('cur').textContent);
+$('cpm').onclick = () => copy('トレイル開拓（iPhone版）\n' + new URL('./', location.href).href + '\n合言葉: ' + $('cur').textContent);
+$('out').onclick = () => { if (busy) return; localStorage.removeItem(LS.tok); show('setup'); say('鍵を消しました。GitHubの設定からも消せます。'); };
+(async () => {
+  const n = localStorage.getItem('aikotoba-next');
+  if (n && localStorage.getItem(LS.tok)) try {   // 前回、公開の返事を受け取れなかった。どちらの合言葉になったか確かめる
+    show(); say('前回の続きを確かめています…'); live = await look();
+    try { await open(await gh('/git/blobs/' + live.sha, null, null, true), n); keep(n, live.sha); } catch (e) { if (e.message !== 'code') throw e; }
+    localStorage.removeItem('aikotoba-next');
+  } catch (e) { return fail(e); }
+  begin();
+})();
+</script></body></html>
